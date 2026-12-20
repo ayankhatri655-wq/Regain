@@ -1,6 +1,7 @@
-package com.personal.regain.ui.screens
+package com.personal.studyhelper.ui.screens
 
 import android.content.Intent
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,10 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
@@ -37,16 +39,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import com.personal.regain.data.RegainPreferences
-import com.personal.regain.service.FocusTimerService
+import com.personal.studyhelper.data.StudyPreferences
+import com.personal.studyhelper.service.FocusTimerService
 
 @Composable
 fun FocusScreen() {
     val context = LocalContext.current
-    val prefs = remember { RegainPreferences(context) }
+    val prefs = remember { StudyPreferences(context) }
     val timerState by FocusTimerService.state.collectAsState()
+    val goals = remember { prefs.getStudyGoals() }
 
     var selectedMinutes by remember { mutableIntStateOf(25) }
+    var selectedGoalId by remember { mutableStateOf<String?>(goals.firstOrNull()?.id) }
     var strictBlocking by remember { mutableStateOf(prefs.strictFocusBlocking) }
 
     val displaySeconds = if (timerState.isRunning) {
@@ -65,6 +69,7 @@ fun FocusScreen() {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -77,12 +82,11 @@ fun FocusScreen() {
             )
         }
 
-        // Circular Timer Display
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .padding(vertical = 12.dp)
-                .size(220.dp)
+                .padding(vertical = 8.dp)
+                .size(210.dp)
         ) {
             CircularProgressIndicator(
                 progress = { progress },
@@ -92,7 +96,7 @@ fun FocusScreen() {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = if (timerState.isRunning) {
-                        if (timerState.isBreak) "Break" else "Focusing"
+                        if (timerState.isBreak) "Break" else "Studying"
                     } else {
                         "Ready"
                     },
@@ -107,7 +111,6 @@ fun FocusScreen() {
             }
         }
 
-        // Presets
         if (!timerState.isRunning) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -121,9 +124,25 @@ fun FocusScreen() {
                     )
                 }
             }
+
+            if (goals.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    goals.forEach { goal ->
+                        FilterChip(
+                            selected = selectedGoalId == goal.id,
+                            onClick = { selectedGoalId = goal.id },
+                            label = { Text(goal.title) }
+                        )
+                    }
+                }
+            }
         }
 
-        // Start / Stop Buttons
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -135,6 +154,7 @@ fun FocusScreen() {
                             action = FocusTimerService.ACTION_START
                             putExtra(FocusTimerService.EXTRA_DURATION_MINUTES, selectedMinutes)
                             putExtra(FocusTimerService.EXTRA_IS_BREAK, false)
+                            putExtra(FocusTimerService.EXTRA_GOAL_ID, selectedGoalId)
                         }
                         ContextCompat.startForegroundService(context, intent)
                     },
@@ -142,7 +162,7 @@ fun FocusScreen() {
                 ) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Start Focus")
+                    Text("Start Study")
                 }
                 OutlinedButton(
                     onClick = {
@@ -173,7 +193,6 @@ fun FocusScreen() {
             }
         }
 
-        // Strict Mode Card
         Card(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
@@ -189,7 +208,7 @@ fun FocusScreen() {
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Automatically block all apps in your Blocker list during a focus session",
+                        text = "Automatically block distracting apps while studying",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                     )
@@ -205,7 +224,6 @@ fun FocusScreen() {
             }
         }
 
-        // Session Stats Card
         Card(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
@@ -229,7 +247,7 @@ fun FocusScreen() {
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
-                    Text("Focus Time", style = MaterialTheme.typography.bodySmall)
+                    Text("Total Study", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

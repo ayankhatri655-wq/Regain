@@ -1,4 +1,4 @@
-package com.personal.regain.ui.blocker
+package com.personal.studyhelper.ui.blocker
 
 import android.content.Intent
 import android.os.Bundle
@@ -31,8 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.personal.regain.data.RegainPreferences
-import com.personal.regain.ui.theme.RegainTheme
+import com.personal.studyhelper.data.StudyPreferences
+import com.personal.studyhelper.ui.theme.StudyHelperTheme
 import kotlinx.coroutines.delay
 
 class BlockOverlayActivity : ComponentActivity() {
@@ -40,8 +40,8 @@ class BlockOverlayActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val blockedPkg = intent.getStringExtra(EXTRA_PACKAGE_NAME) ?: ""
-        val reason = intent.getStringExtra(EXTRA_REASON) ?: "App blocked by Regain"
-        val prefs = RegainPreferences(this)
+        val reason = intent.getStringExtra(EXTRA_REASON) ?: "Paused by Study Helper"
+        val prefs = StudyPreferences(this)
 
         val appName = runCatching {
             val info = packageManager.getApplicationInfo(blockedPkg, 0)
@@ -49,13 +49,11 @@ class BlockOverlayActivity : ComponentActivity() {
         }.getOrDefault(blockedPkg)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                goHome()
-            }
+            override fun handleOnBackPressed() = goHome()
         })
 
         setContent {
-            RegainTheme {
+            StudyHelperTheme {
                 var countdown by remember { mutableIntStateOf(5) }
                 LaunchedEffect(Unit) {
                     while (countdown > 0) {
@@ -83,7 +81,7 @@ class BlockOverlayActivity : ComponentActivity() {
                         )
                         Spacer(modifier = Modifier.height(24.dp))
                         Text(
-                            text = "Take a Breath",
+                            text = "Stay on Track",
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -105,7 +103,7 @@ class BlockOverlayActivity : ComponentActivity() {
                             onClick = { goHome() },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Close App & Stay Focused")
+                            Text("Close App & Return to Study")
                         }
                         Spacer(modifier = Modifier.height(12.dp))
                         OutlinedButton(

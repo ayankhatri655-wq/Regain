@@ -1,4 +1,4 @@
-package com.personal.regain.data
+package com.personal.studyhelper.data
 
 import android.app.AppOpsManager
 import android.app.usage.UsageEvents
@@ -85,7 +85,6 @@ object UsageStatsHelper {
             }
         }
 
-        // Add any currently open app up to now
         activeStart.forEach { (pkg, start) ->
             if (endTime > start) {
                 totals[pkg] = (totals[pkg] ?: 0L) + (endTime - start)
@@ -138,9 +137,6 @@ object UsageStatsHelper {
         val totalMinutes = (millis / 60_000L).toInt()
         val hours = totalMinutes / 60
         val minutes = totalMinutes % 60
-        return when {
-            hours > 0 -> "${hours}h ${minutes}m"
-            else -> "${minutes}m"
-        }
+        return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
     }
 }

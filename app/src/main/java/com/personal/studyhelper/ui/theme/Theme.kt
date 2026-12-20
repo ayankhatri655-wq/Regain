@@ -1,4 +1,4 @@
-package com.personal.regain.ui.theme
+package com.personal.studyhelper.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -38,13 +38,12 @@ private val LightColorScheme = lightColorScheme(
 )
 
 @Composable
-fun RegainTheme(
+fun StudyHelperTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colors = if (darkTheme) DarkColorScheme else LightColorScheme
     MaterialTheme(
-        colorScheme = colors,
+        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
         content = content
     )
 }

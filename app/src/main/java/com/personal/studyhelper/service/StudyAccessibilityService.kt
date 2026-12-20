@@ -1,24 +1,24 @@
-package com.personal.regain.service
+package com.personal.studyhelper.service
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
-import com.personal.regain.data.RegainPreferences
-import com.personal.regain.data.UsageStatsHelper
-import com.personal.regain.ui.blocker.BlockOverlayActivity
+import com.personal.studyhelper.data.StudyPreferences
+import com.personal.studyhelper.data.UsageStatsHelper
+import com.personal.studyhelper.ui.blocker.BlockOverlayActivity
 
-class RegainAccessibilityService : AccessibilityService() {
+class StudyAccessibilityService : AccessibilityService() {
 
-    private lateinit var prefs: RegainPreferences
+    private lateinit var prefs: StudyPreferences
     private var lastBackActionTime = 0L
     private var lastBlockedLaunchTime = 0L
     private var lastBlockedPackage: String? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        prefs = RegainPreferences(this)
+        prefs = StudyPreferences(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -29,15 +29,13 @@ class RegainAccessibilityService : AccessibilityService() {
         }
 
         if (!::prefs.isInitialized) {
-            prefs = RegainPreferences(this)
+            prefs = StudyPreferences(this)
         }
 
-        // 1. Check Shorts / Reels blocking inside supported apps
         if (handleShortsAndReelsBlocking(pkg)) {
             return
         }
 
-        // 2. Check App Blocking / Daily Limit on window state change
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             handleAppBlocking(pkg)
         }
@@ -58,6 +56,9 @@ class RegainAccessibilityService : AccessibilityService() {
             pkg == FACEBOOK_PKG && prefs.blockFacebookReels -> {
                 if (hasAnyViewId(root, FACEBOOK_REELS_IDS)) "Facebook Reels" else null
             }
+            pkg == SNAPCHAT_PKG && prefs.blockSnapchatSpotlight -> {
+                if (hasAnyViewId(root, SNAPCHAT_SPOTLIGHT_IDS)) "Snapchat Spotlight" else null
+            }
             else -> null
         }
 
@@ -66,7 +67,7 @@ class RegainAccessibilityService : AccessibilityService() {
             performGlobalAction(GLOBAL_ACTION_BACK)
             Toast.makeText(
                 this,
-                "Regain: $detectedFeature blocked",
+                "Study Helper: $detectedFeature blocked",
                 Toast.LENGTH_SHORT
             ).show()
             return true
@@ -77,22 +78,19 @@ class RegainAccessibilityService : AccessibilityService() {
     private fun hasAnyViewId(root: AccessibilityNodeInfo, ids: List<String>): Boolean {
         for (id in ids) {
             val nodes = runCatching { root.findAccessibilityNodeInfosByViewId(id) }.getOrNull()
-            if (!nodes.isNullOrEmpty()) {
-                return true
-            }
+            if (!nodes.isNullOrEmpty()) return true
         }
         return false
     }
 
     private fun handleAppBlocking(pkg: String) {
-        val limits = prefs.getAppLimits()
-        val config = limits[pkg] ?: return
-
+        val config = prefs.getAppLimits()[pkg] ?: return
         if (prefs.isTemporarilyUnlocked(pkg)) return
 
         val reason: String? = when {
-            prefs.isFocusActive && prefs.strictFocusBlocking -> "Focus Mode is active"
-            config.alwaysBlocked -> "This app is blocked"
+            prefs.isFocusActive && prefs.strictFocusBlocking -> "Focus Session is active"
+            prefs.isProductiveMode && !config.allowInProductiveMode -> "Productive Mode is active"
+            config.alwaysBlocked -> "Blocked by Study Helper"
             else -> {
                 val usageMillis = UsageStatsHelper.getTodayUsageByPackage(this)[pkg] ?: 0L
                 val usageMinutes = (usageMillis / 60_000L).toInt()
@@ -123,14 +121,13 @@ class RegainAccessibilityService : AccessibilityService() {
         }
     }
 
-    override fun onInterrupt() {
-        // No-op
-    }
+    override fun onInterrupt() = Unit
 
     companion object {
         private const val YOUTUBE_PKG = "com.google.android.youtube"
         private const val INSTAGRAM_PKG = "com.instagram.android"
         private const val FACEBOOK_PKG = "com.facebook.katana"
+        private const val SNAPCHAT_PKG = "com.snapchat.android"
 
         private val YOUTUBE_SHORTS_IDS = listOf(
             "com.google.android.youtube:id/reel_recycler",
@@ -145,6 +142,11 @@ class RegainAccessibilityService : AccessibilityService() {
 
         private val FACEBOOK_REELS_IDS = listOf(
             "com.facebook.katana:id/reels_video_container"
+        )
+
+        private val SNAPCHAT_SPOTLIGHT_IDS = listOf(
+            "com.snapchat.android:id/spotlight_feed_container",
+            "com.snapchat.android:id/spotlight_view_pager"
         )
     }
 }

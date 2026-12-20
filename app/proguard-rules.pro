@@ -1,1 +1,1 @@
-# Personal Regain ProGuard rules
+# Study Helper ProGuard rules

@@ -1,4 +1,4 @@
-package com.personal.regain
+package com.personal.studyhelper
 
 import android.Manifest
 import android.os.Build
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -25,13 +26,15 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.personal.regain.ui.screens.BlockerScreen
-import com.personal.regain.ui.screens.FocusScreen
-import com.personal.regain.ui.screens.HomeScreen
-import com.personal.regain.ui.theme.RegainTheme
+import com.personal.studyhelper.ui.screens.BlockerScreen
+import com.personal.studyhelper.ui.screens.FocusScreen
+import com.personal.studyhelper.ui.screens.HomeScreen
+import com.personal.studyhelper.ui.screens.StudyGoalsScreen
+import com.personal.studyhelper.ui.theme.StudyHelperTheme
 
-private enum class RegainTab(val route: String, val label: String, val icon: ImageVector) {
+private enum class StudyTab(val route: String, val label: String, val icon: ImageVector) {
     Stats("stats", "Stats", Icons.Rounded.BarChart),
+    Study("study", "Study", Icons.Rounded.School),
     Blocker("blocker", "Blocker", Icons.Rounded.Block),
     Focus("focus", "Focus", Icons.Rounded.Timer)
 }
@@ -40,7 +43,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            RegainTheme {
+            StudyHelperTheme {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     val notifLauncher = rememberLauncherForActivityResult(
                         ActivityResultContracts.RequestPermission()
@@ -57,7 +60,7 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     bottomBar = {
                         NavigationBar {
-                            RegainTab.entries.forEach { tab ->
+                            StudyTab.entries.forEach { tab ->
                                 NavigationBarItem(
                                     selected = currentRoute == tab.route,
                                     onClick = {
@@ -78,12 +81,13 @@ class MainActivity : ComponentActivity() {
                 ) { innerPadding ->
                     NavHost(
                         navController = navController,
-                        startDestination = RegainTab.Stats.route,
+                        startDestination = StudyTab.Stats.route,
                         modifier = Modifier.padding(innerPadding)
                     ) {
-                        composable(RegainTab.Stats.route) { HomeScreen() }
-                        composable(RegainTab.Blocker.route) { BlockerScreen() }
-                        composable(RegainTab.Focus.route) { FocusScreen() }
+                        composable(StudyTab.Stats.route) { HomeScreen() }
+                        composable(StudyTab.Study.route) { StudyGoalsScreen() }
+                        composable(StudyTab.Blocker.route) { BlockerScreen() }
+                        composable(StudyTab.Focus.route) { FocusScreen() }
                     }
                 }
             }

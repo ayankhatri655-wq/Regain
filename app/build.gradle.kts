@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.personal.regain"
+    namespace = "com.personal.studyhelper"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.personal.regain"
+        applicationId = "com.personal.studyhelper"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

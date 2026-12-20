@@ -1,17 +1,19 @@
-# Regain (Personal Edition)
+# Study Helper (Personal Edition)
 
-A clean, ad-free, subscription-free, 100% offline Android digital wellbeing & focus app inspired by Regain.
+A clean, ad-free, subscription-free, 100% offline Android digital wellbeing & study focus app.
 
 ## Features
-- **Screen Time Stats & Streaks**: Tracks daily app usage via `UsageStatsManager`, daily screen-time goal slider, and streak counter.
-- **App Blocker & Daily Limits**: Set daily usage limits (in minutes) or always-block any installed app.
-- **Reality Check Overlay**: Calm 5-second breathing pause when opening a blocked or over-limit app, with an optional 5-minute emergency unlock.
-- **Shorts & Reels Blocker**: Uses `AccessibilityService` to automatically exit YouTube Shorts, Instagram Reels, and Facebook Reels.
-- **Focus / Pomodoro Timer**: Foreground service timer with presets (15m / 25m / 50m / 90m), 5m breaks, and Strict Focus Blocking mode.
+- **Screen Time Stats & Study Streak**: Tracks daily app usage via `UsageStatsManager`, daily screen-time limit goal, and study streak counter.
+- **Study Goals & 28-Day Calendar**: Add custom study subjects with daily minute targets, log study sessions, and view your 28-day study heatmap.
+- **App Blocker & Daily Limits**: Set daily usage limits (in minutes), always-block apps, or mark apps as allowed in Productive Mode.
+- **Productive Mode & Floating Bubble**: Draggable overlay bubble to toggle Productive Mode ON/OFF from any app.
+- **Short-Form Video Guard**: Uses `AccessibilityService` to automatically exit YouTube Shorts, Instagram Reels, Facebook Reels, and Snapchat Spotlight.
+- **Focus / Pomodoro Timer**: Foreground service timer with `15m` / `25m` / `50m` / `90m` presets, `5m Break`, Study Subject linking, and Strict Focus Blocking.
+- **Home Screen Widget**: `StudyStreakWidgetProvider` displays your current Study Streak and today's study progress on your home screen.
 - **Zero Ads, Zero Subscriptions, Zero Telemetry**: Everything runs locally on your device.
 
 ## Building the APK
 Every push to `main` automatically builds a debug APK via GitHub Actions (`.github/workflows/build.yml`).
 1. Open the **Actions** tab in this repository.
-2. Select the latest **Build Regain APK** workflow run.
-3. Download the `Regain-Personal-debug-apk` artifact.
+2. Select the latest **Build Study Helper APK** workflow run.
+3. Download the `StudyHelper-debug-apk` artifact.

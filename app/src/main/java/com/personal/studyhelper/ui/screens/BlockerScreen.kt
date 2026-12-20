@@ -1,5 +1,8 @@
-package com.personal.regain.ui.screens
+package com.personal.studyhelper.ui.screens
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,20 +45,25 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
-import com.personal.regain.data.AppLimitConfig
-import com.personal.regain.data.InstalledAppInfo
-import com.personal.regain.data.RegainPreferences
-import com.personal.regain.data.UsageStatsHelper
+import com.personal.studyhelper.data.AppLimitConfig
+import com.personal.studyhelper.data.InstalledAppInfo
+import com.personal.studyhelper.data.StudyPreferences
+import com.personal.studyhelper.data.UsageStatsHelper
+import com.personal.studyhelper.service.FloatingBubbleService
 
 @Composable
 fun BlockerScreen() {
     val context = LocalContext.current
-    val prefs = remember { RegainPreferences(context) }
+    val prefs = remember { StudyPreferences(context) }
 
+    var productiveMode by remember { mutableStateOf(prefs.isProductiveMode) }
+    var bubbleEnabled by remember { mutableStateOf(prefs.floatingBubbleEnabled) }
     var blockYtShorts by remember { mutableStateOf(prefs.blockYouTubeShorts) }
     var blockIgReels by remember { mutableStateOf(prefs.blockInstagramReels) }
     var blockFbReels by remember { mutableStateOf(prefs.blockFacebookReels) }
+    var blockSnapSpotlight by remember { mutableStateOf(prefs.blockSnapchatSpotlight) }
 
     val installedApps = remember { UsageStatsHelper.getInstalledLauncherApps(context) }
     var appLimits by remember { mutableStateOf(prefs.getAppLimits()) }
@@ -83,21 +91,64 @@ fun BlockerScreen() {
             )
         }
 
+        // Productive Mode & Floating Bubble Card
+        item {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "Productive Mode & Floating Bubble",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "Block distracting apps with one tap using the floating bubble",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ToggleRow("Productive Mode Active", productiveMode) {
+                        productiveMode = it
+                        prefs.isProductiveMode = it
+                    }
+                    ToggleRow("Show Floating Bubble", bubbleEnabled) { enabled ->
+                        if (enabled && !Settings.canDrawOverlays(context)) {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                            )
+                        } else {
+                            bubbleEnabled = enabled
+                            prefs.floatingBubbleEnabled = enabled
+                            val intent = Intent(context, FloatingBubbleService::class.java).apply {
+                                action = if (enabled) {
+                                    FloatingBubbleService.ACTION_START
+                                } else {
+                                    FloatingBubbleService.ACTION_STOP
+                                }
+                            }
+                            if (enabled) {
+                                ContextCompat.startForegroundService(context, intent)
+                            } else {
+                                context.startService(intent)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Shorts & Reels Blocker Card
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "Short-Form Video Blocker",
+                        text = "Short-Form Video Guard",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Text(
-                        text = "Automatically exits Shorts & Reels using Accessibility",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     ToggleRow("Block YouTube Shorts", blockYtShorts) {
                         blockYtShorts = it
                         prefs.blockYouTubeShorts = it
@@ -110,11 +161,14 @@ fun BlockerScreen() {
                         blockFbReels = it
                         prefs.blockFacebookReels = it
                     }
+                    ToggleRow("Block Snapchat Spotlight", blockSnapSpotlight) {
+                        blockSnapSpotlight = it
+                        prefs.blockSnapchatSpotlight = it
+                    }
                 }
             }
         }
 
-        // App Limits Search
         item {
             OutlinedTextField(
                 value = searchQuery,
@@ -162,7 +216,8 @@ fun BlockerScreen() {
                             text = when {
                                 config == null -> "No limit set"
                                 config.alwaysBlocked -> "Always Blocked"
-                                else -> "Daily limit: ${config.dailyLimitMinutes} min"
+                                else -> "Daily limit: ${config.dailyLimitMinutes}m" +
+                                    if (config.allowInProductiveMode) " • Allowed in Study" else ""
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = if (config != null) {
@@ -193,6 +248,9 @@ fun BlockerScreen() {
         var alwaysBlocked by remember(app.packageName) {
             mutableStateOf(existing?.alwaysBlocked ?: false)
         }
+        var allowProductive by remember(app.packageName) {
+            mutableStateOf(existing?.allowInProductiveMode ?: false)
+        }
         var limitMinutes by remember(app.packageName) {
             mutableIntStateOf(existing?.dailyLimitMinutes ?: 30)
         }
@@ -202,19 +260,10 @@ fun BlockerScreen() {
             title = { Text(app.appName) },
             text = {
                 Column {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Always Block")
-                        Switch(
-                            checked = alwaysBlocked,
-                            onCheckedChange = { alwaysBlocked = it }
-                        )
-                    }
+                    ToggleRow("Always Block", alwaysBlocked) { alwaysBlocked = it }
+                    ToggleRow("Allow in Productive Mode", allowProductive) { allowProductive = it }
                     if (!alwaysBlocked) {
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
                         Text("Daily Limit: $limitMinutes minutes")
                         Slider(
                             value = limitMinutes.toFloat(),
@@ -230,7 +279,8 @@ fun BlockerScreen() {
                         AppLimitConfig(
                             packageName = app.packageName,
                             dailyLimitMinutes = limitMinutes,
-                            alwaysBlocked = alwaysBlocked
+                            alwaysBlocked = alwaysBlocked,
+                            allowInProductiveMode = allowProductive
                         )
                     )
                     appLimits = prefs.getAppLimits()

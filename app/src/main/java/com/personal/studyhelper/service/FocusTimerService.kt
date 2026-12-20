@@ -1,4 +1,4 @@
-package com.personal.regain.service
+package com.personal.studyhelper.service
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -9,9 +9,10 @@ import android.content.Context
 import android.content.Intent
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
-import com.personal.regain.MainActivity
-import com.personal.regain.R
-import com.personal.regain.data.RegainPreferences
+import com.personal.studyhelper.MainActivity
+import com.personal.studyhelper.R
+import com.personal.studyhelper.data.StudyPreferences
+import com.personal.studyhelper.widget.StudyStreakWidgetProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,18 +28,19 @@ data class FocusTimerState(
     val isRunning: Boolean = false,
     val isBreak: Boolean = false,
     val remainingSeconds: Int = 25 * 60,
-    val totalSeconds: Int = 25 * 60
+    val totalSeconds: Int = 25 * 60,
+    val activeGoalId: String? = null
 )
 
 class FocusTimerService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var timerJob: Job? = null
-    private lateinit var prefs: RegainPreferences
+    private lateinit var prefs: StudyPreferences
 
     override fun onCreate() {
         super.onCreate()
-        prefs = RegainPreferences(this)
+        prefs = StudyPreferences(this)
         createNotificationChannel()
     }
 
@@ -47,16 +49,15 @@ class FocusTimerService : Service() {
             ACTION_START -> {
                 val minutes = intent.getIntExtra(EXTRA_DURATION_MINUTES, 25)
                 val isBreak = intent.getBooleanExtra(EXTRA_IS_BREAK, false)
-                startTimer(minutes, isBreak)
+                val goalId = intent.getStringExtra(EXTRA_GOAL_ID)
+                startTimer(minutes, isBreak, goalId)
             }
-            ACTION_STOP -> {
-                stopTimer()
-            }
+            ACTION_STOP -> stopTimer()
         }
         return START_NOT_STICKY
     }
 
-    private fun startTimer(minutes: Int, isBreak: Boolean) {
+    private fun startTimer(minutes: Int, isBreak: Boolean, goalId: String?) {
         timerJob?.cancel()
         val totalSec = minutes * 60
         prefs.isFocusActive = !isBreak
@@ -64,7 +65,8 @@ class FocusTimerService : Service() {
             isRunning = true,
             isBreak = isBreak,
             remainingSeconds = totalSec,
-            totalSeconds = totalSec
+            totalSeconds = totalSec,
+            activeGoalId = goalId
         )
 
         startForeground(NOTIFICATION_ID, buildNotification(totalSec, isBreak))
@@ -81,13 +83,16 @@ class FocusTimerService : Service() {
             if (!isBreak) {
                 prefs.completedFocusSessions += 1
                 prefs.totalFocusMinutes += minutes
+                prefs.logStudyMinutes(minutes, goalId)
+                StudyStreakWidgetProvider.updateAllWidgets(this@FocusTimerService)
             }
             prefs.isFocusActive = false
             _state.value = FocusTimerState(
                 isRunning = false,
                 isBreak = false,
                 remainingSeconds = totalSec,
-                totalSeconds = totalSec
+                totalSeconds = totalSec,
+                activeGoalId = goalId
             )
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -112,19 +117,17 @@ class FocusTimerService : Service() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Regain Focus Timer",
+            "Study Helper Focus Timer",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
-            description = "Shows active focus session countdown"
+            description = "Shows active study focus session countdown"
         }
         manager.createNotificationChannel(channel)
     }
 
     private fun buildNotification(remainingSeconds: Int, isBreak: Boolean): Notification {
-        val mins = remainingSeconds / 60
-        val secs = remainingSeconds % 60
-        val formatted = String.format("%02d:%02d", mins, secs)
-        val title = if (isBreak) "Regain Break" else "Regain Focus Session"
+        val formatted = String.format("%02d:%02d", remainingSeconds / 60, remainingSeconds % 60)
+        val title = if (isBreak) "Study Helper Break" else "Study Focus Session"
         val text = if (isBreak) "Break ends in $formatted" else "Stay focused • $formatted left"
 
         val openAppIntent = PendingIntent.getActivity(
@@ -166,12 +169,13 @@ class FocusTimerService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     companion object {
-        const val ACTION_START = "com.personal.regain.FOCUS_START"
-        const val ACTION_STOP = "com.personal.regain.FOCUS_STOP"
+        const val ACTION_START = "com.personal.studyhelper.FOCUS_START"
+        const val ACTION_STOP = "com.personal.studyhelper.FOCUS_STOP"
         const val EXTRA_DURATION_MINUTES = "duration_minutes"
         const val EXTRA_IS_BREAK = "is_break"
+        const val EXTRA_GOAL_ID = "goal_id"
 
-        private const val CHANNEL_ID = "regain_focus_channel"
+        private const val CHANNEL_ID = "study_helper_focus_channel"
         private const val NOTIFICATION_ID = 1001
 
         private val _state = MutableStateFlow(FocusTimerState())

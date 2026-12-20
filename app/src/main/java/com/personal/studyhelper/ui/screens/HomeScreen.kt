@@ -1,4 +1,4 @@
-package com.personal.regain.ui.screens
+package com.personal.studyhelper.ui.screens
 
 import android.content.Intent
 import android.net.Uri
@@ -48,15 +48,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
-import com.personal.regain.data.AppUsageInfo
-import com.personal.regain.data.RegainPreferences
-import com.personal.regain.data.UsageStatsHelper
-import com.personal.regain.service.RegainAccessibilityService
+import com.personal.studyhelper.data.AppUsageInfo
+import com.personal.studyhelper.data.StudyPreferences
+import com.personal.studyhelper.data.UsageStatsHelper
+import com.personal.studyhelper.service.StudyAccessibilityService
 
 @Composable
 fun HomeScreen() {
     val context = LocalContext.current
-    val prefs = remember { RegainPreferences(context) }
+    val prefs = remember { StudyPreferences(context) }
 
     var hasUsagePerm by remember { mutableStateOf(UsageStatsHelper.hasUsageStatsPermission(context)) }
     var hasOverlayPerm by remember { mutableStateOf(UsageStatsHelper.hasOverlayPermission(context)) }
@@ -64,12 +64,13 @@ fun HomeScreen() {
         mutableStateOf(
             UsageStatsHelper.isAccessibilityServiceEnabled(
                 context,
-                RegainAccessibilityService::class.java.name
+                StudyAccessibilityService::class.java.name
             )
         )
     }
     var usageList by remember { mutableStateOf<List<AppUsageInfo>>(emptyList()) }
-    var dailyGoalMinutes by remember { mutableIntStateOf(prefs.dailyGoalMinutes) }
+    var screenGoalMinutes by remember { mutableIntStateOf(prefs.dailyScreenGoalMinutes) }
+    var todayStudyMinutes by remember { mutableIntStateOf(prefs.getTodayStudyMinutes()) }
     var streakDays by remember { mutableIntStateOf(prefs.currentStreakDays) }
 
     fun refreshStats() {
@@ -77,13 +78,12 @@ fun HomeScreen() {
         hasOverlayPerm = UsageStatsHelper.hasOverlayPermission(context)
         hasAccessibilityPerm = UsageStatsHelper.isAccessibilityServiceEnabled(
             context,
-            RegainAccessibilityService::class.java.name
+            StudyAccessibilityService::class.java.name
         )
+        todayStudyMinutes = prefs.getTodayStudyMinutes()
+        streakDays = prefs.currentStreakDays
         if (hasUsagePerm) {
             usageList = UsageStatsHelper.getTodayAppUsageList(context)
-            val totalMinutes = (usageList.sumOf { it.usageMillis } / 60_000L).toInt()
-            prefs.updateStreakIfGoalMet(totalMinutes)
-            streakDays = prefs.currentStreakDays
         }
     }
 
@@ -93,7 +93,7 @@ fun HomeScreen() {
 
     val totalUsageMillis = usageList.sumOf { it.usageMillis }
     val totalMinutes = (totalUsageMillis / 60_000L).toInt()
-    val progress = (totalMinutes.toFloat() / dailyGoalMinutes.toFloat()).coerceIn(0f, 1f)
+    val progress = (totalMinutes.toFloat() / screenGoalMinutes.toFloat()).coerceIn(0f, 1f)
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -108,7 +108,7 @@ fun HomeScreen() {
             ) {
                 Column {
                     Text(
-                        text = "Regain",
+                        text = "Study Helper",
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -124,7 +124,6 @@ fun HomeScreen() {
             }
         }
 
-        // Permissions Banner
         if (!hasUsagePerm || !hasOverlayPerm || !hasAccessibilityPerm) {
             item {
                 Card(
@@ -149,32 +148,23 @@ fun HomeScreen() {
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         if (!hasUsagePerm) {
-                            PermissionRow(
-                                label = "Usage Access (required for screen time)",
-                                onClick = {
-                                    context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
-                                }
-                            )
+                            PermissionRow("Usage Access (screen time & limits)") {
+                                context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                            }
                         }
                         if (!hasAccessibilityPerm) {
-                            PermissionRow(
-                                label = "Accessibility (required for Blocker & Shorts)",
-                                onClick = {
-                                    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                                }
-                            )
+                            PermissionRow("Accessibility (App Blocker & Shorts Guard)") {
+                                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                            }
                         }
                         if (!hasOverlayPerm) {
-                            PermissionRow(
-                                label = "Display Over Apps (Reality Check overlay)",
-                                onClick = {
-                                    val intent = Intent(
-                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                        Uri.parse("package:${context.packageName}")
-                                    )
-                                    context.startActivity(intent)
-                                }
-                            )
+                            PermissionRow("Display Over Apps (Overlay & Bubble)") {
+                                val intent = Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                                context.startActivity(intent)
+                            }
                         }
                     }
                 }
@@ -201,7 +191,7 @@ fun HomeScreen() {
             }
         }
 
-        // Screen Time & Streak Summary Card
+        // Screen Time & Study Streak Card
         item {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -220,6 +210,11 @@ fun HomeScreen() {
                                 text = UsageStatsHelper.formatDuration(totalUsageMillis),
                                 style = MaterialTheme.typography.headlineLarge,
                                 fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Study logged today: ${todayStudyMinutes}m",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -243,7 +238,7 @@ fun HomeScreen() {
                             .fillMaxWidth()
                             .height(8.dp)
                             .clip(RoundedCornerShape(4.dp)),
-                        color = if (totalMinutes > dailyGoalMinutes) {
+                        color = if (totalMinutes > screenGoalMinutes) {
                             MaterialTheme.colorScheme.error
                         } else {
                             MaterialTheme.colorScheme.primary
@@ -251,14 +246,14 @@ fun HomeScreen() {
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Daily Goal: ${dailyGoalMinutes / 60}h ${dailyGoalMinutes % 60}m",
+                        text = "Screen Time Limit Goal: ${screenGoalMinutes / 60}h ${screenGoalMinutes % 60}m",
                         style = MaterialTheme.typography.bodySmall
                     )
                     Slider(
-                        value = dailyGoalMinutes.toFloat(),
+                        value = screenGoalMinutes.toFloat(),
                         onValueChange = {
-                            dailyGoalMinutes = (it.toInt() / 15) * 15
-                            prefs.dailyGoalMinutes = dailyGoalMinutes
+                            screenGoalMinutes = (it.toInt() / 15) * 15
+                            prefs.dailyScreenGoalMinutes = screenGoalMinutes
                         },
                         valueRange = 30f..480f
                     )
@@ -266,7 +261,6 @@ fun HomeScreen() {
             }
         }
 
-        // Top Apps Header
         item {
             Text(
                 text = "App Usage Today",
