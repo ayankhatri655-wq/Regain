@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Regain</string>
+    <string name="accessibility_service_label">Regain Focus &amp; Shorts Blocker</string>
+    <string name="accessibility_service_description">Detects distracting apps, YouTube Shorts, and Instagram Reels to help you stay focused. Runs 100% locally on your device with zero tracking.</string>
+</resources>

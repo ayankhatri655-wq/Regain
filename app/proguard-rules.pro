@@ -1,0 +1,1 @@
+# Personal Regain ProGuard rules
