@@ -1,1 +1,1 @@
-# Study Helper ProGuard rules
+# Keep rules

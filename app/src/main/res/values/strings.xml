@@ -1,7 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Study Helper</string>
-    <string name="accessibility_service_label">Study Helper Blocker &amp; Shorts Guard</string>
-    <string name="accessibility_service_description">Blocks distracting apps, YouTube Shorts, Instagram Reels, Facebook Reels, and Snapchat Spotlight. Runs 100% offline on your device.</string>
-    <string name="widget_name">Study Helper Streak</string>
+    <string name="app_name">Regain</string>
+    <string name="accessibility_service_label">Regain Short-Form Video Guard</string>
+    <string name="accessibility_service_description">Regain uses Accessibility Service solely to detect and exit short-form video feeds (YouTube Shorts, Instagram Reels, Facebook Reels, Snapchat Spotlight) when enabled by you. No data leaves your device.</string>
 </resources>

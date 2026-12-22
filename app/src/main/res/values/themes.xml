@@ -1,4 +1,7 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.StudyHelper" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.Regain" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:statusBarColor">#0D1110</item>
+        <item name="android:navigationBarColor">#0D1110</item>
+        <item name="android:windowBackground">#0D1110</item>
+    </style>
 </resources>
