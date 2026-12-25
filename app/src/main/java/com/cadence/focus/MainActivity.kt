@@ -69,6 +69,8 @@ import com.cadence.focus.ui.theme.CadenceTextPrimary
 import com.cadence.focus.ui.theme.CadenceTextSecondary
 import com.cadence.focus.ui.theme.CadenceTheme
 import com.cadence.focus.util.UsageStatsHelper
+import com.bgs.updater.AppUpdateManager
+import com.bgs.updater.UpdateConfig
 
 class MainActivity : ComponentActivity() {
 
@@ -81,6 +83,11 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
+        AppUpdateManager.checkOnFreshLaunch(
+            this,
+            this,
+            UpdateConfig("ayankhatri655-wq", "Regain", "Cadence")
+        )
 
         setContent {
             CadenceTheme {
