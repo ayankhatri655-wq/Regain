@@ -1,1 +1,1 @@
-# Keep rules
+# ProGuard rules for Cadence

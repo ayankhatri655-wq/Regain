@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.regain.personal"
+    namespace = "com.cadence.focus"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.regain.personal"
+        applicationId = "com.cadence.focus"
         minSdk = 26
         targetSdk = 34
         versionCode = 1

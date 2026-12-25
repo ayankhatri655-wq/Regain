@@ -1,5 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Regain</string>
-    <string name="accessibility_service_label">Regain Short-Form Video Guard</string>
-    <string name="accessibility_service_description">Regain uses Accessibility Service solely to detect and exit short-form video feeds (YouTube Shorts, Instagram Reels, Facebook Reels, Snapchat Spotlight) when enabled by you. No data leaves your device.</string>
+    <string name="app_name">Cadence</string>
+    <string name="accessibility_service_label">Cadence Focus Guard</string>
+    <string name="accessibility_service_description">Monitors the active foreground app and short-form video feeds to show a mindful pause screen when daily limits, study focus mode, or schedules are active. No personal data is collected or transmitted.</string>
 </resources>

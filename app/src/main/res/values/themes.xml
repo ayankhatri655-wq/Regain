@@ -1,7 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Regain" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="android:statusBarColor">#0D1110</item>
-        <item name="android:navigationBarColor">#0D1110</item>
-        <item name="android:windowBackground">#0D1110</item>
+    <style name="Theme.Cadence" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:statusBarColor">@color/cadence_bg</item>
+        <item name="android:navigationBarColor">@color/cadence_bg</item>
+        <item name="android:windowBackground">@color/cadence_bg</item>
     </style>
 </resources>

@@ -1,19 +1,35 @@
-# Regain (Personal Edition)
+# Cadence — Focus, Study & Digital Wellbeing
 
-A clean, ad-free, subscription-free, 100% offline Android digital wellbeing, app blocker, and study focus app inspired by Regain.
+**Cadence** is an Android digital wellbeing, mindful app-blocking, and student study focus app built with **Kotlin** and **Jetpack Compose (Material 3)**.
 
 ## Features
-- **Rega AI Coach (Offline)**: Includes 732 built-in mindful coach messages (`assets/AICoach.db`) tailored by time of day.
-- **Screen Time & Unlock Tracking**: Live daily app usage via `UsageStatsManager`, daily screen-time goal ring, phone unlock counter, and 7-day usage breakdown.
-- **App Limits & Blocker**: Set per-app daily limits, always-block distracting apps, or whitelist productive apps.
-- **Productive Mode & Floating Bubble**: Draggable overlay bubble to toggle Productive Mode ON/OFF from any app.
-- **Short-Form Video Guard**: `AccessibilityService` that automatically exits YouTube Shorts, Instagram Reels, Facebook Reels, and Snapchat Spotlight.
-- **Focus / Pomodoro Timer & Schedules**: Foreground timer (`15m` / `25m` / `50m` / `90m` / `5m Break`), Strict Mode lock, custom Focus Schedules, and Bedtime Zen Mode.
-- **Study Goals, Streaks & 28-Day Heatmap**: Track study subjects, log focus sessions, maintain your streak, and view a 28-day study heatmap.
-- **Home Screen Widget**: `RegainStreakWidgetProvider` shows your streak, today's focus minutes, and screen time on your home screen.
 
-## Building the APK
-Every push to `main` automatically builds a debug APK via GitHub Actions (`.github/workflows/build.yml`).
-1. Open the **Actions** tab in this repository.
-2. Select the latest **Build Regain APK** workflow run.
-3. Download the `Regain-debug-apk` artifact.
+- **Screen Time & Usage Dashboard**: Live daily usage breakdown via Android `UsageStatsManager`, 7-day screen time vs. study balance chart, and daily focus goal ring.
+- **Focus & Study Hub**:
+  - Customizable Pomodoro (25/5), Deep Study (50/10), Exam Sprint (90/15), and custom timers backed by a reliable foreground service (`FocusTimerService`).
+  - Subject/course tagging (Mathematics, Computer Science, Biology, Reading, Coding, and custom subjects).
+  - Student Study Planner with tasks linked to subjects and an Exam Countdown tracker.
+  - Strict Focus Mode that blocks distracting apps while a study session is active.
+- **App Limits & Mindful Pause**:
+  - Per-app daily time limits and instant block toggles across installed apps.
+  - **Shorts & Reels Shield**: Adds mindful friction to short-form video feeds (YouTube Shorts, Instagram Reels, TikTok, Snapchat) via `FocusGuardAccessibilityService`.
+  - **Mindful Pause Overlay**: Calm reality-check screen with a 5-second breathing countdown before allowing a short 5-minute snooze or returning to focus.
+- **Smart Schedules & Insights**:
+  - Configurable **Class / Lecture Mode**, **Deep Study Block**, and **Bedtime Wind-Down** schedules.
+  - Weekly study hours, subject distribution, and focus streak tracking.
+
+## Tech Stack
+
+- **Language**: Kotlin 1.9.24
+- **UI**: Jetpack Compose + Material 3
+- **Minimum SDK**: Android 8.0 (API 26)
+- **Target SDK**: Android 14 (API 34)
+- **CI/CD**: GitHub Actions (`gradle assembleDebug`)
+
+## Building
+
+Open in Android Studio (JDK 17) or run:
+
+```bash
+gradle assembleDebug
+```
